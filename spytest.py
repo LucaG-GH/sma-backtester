@@ -2,7 +2,7 @@ import pandas as pd
 import yfinance as yf
 
 # scarico dati da yfinanace
-df = yf.download("SPY", start="2023-12-20")
+df = yf.download("SPY", start="2000-12-20")
 prezzi = df["Close"].squeeze()
 
 # calcola in percentuale i rendimenti dei prezzi
@@ -23,13 +23,20 @@ rend_strat = rendimenti * posiz.shift(1)
 inizio = media200.first_valid_index()
 # correggo al primo indice valido con loc[]
 rs = rend_strat.loc[inizio:]
+rs = rs.iloc[1:]
 rb = rendimenti.loc[inizio:]
+rb = rb.iloc[1:]
 
-print(rs.head())
-print(rb.head())
+# è il rendimento totale  s  per strategia (vendi e compra quando le medie si incrociano) e b per compri e tieni
+equity_s = (1+rs).cumprod()
+equity_b = (1+rb).cumprod()
 
-# r = pd.Series([0.10, -0.05, 0.02])
-# print((1 + r).cumprod()) 
+# calcolo il maggiore drawdown mai subito dallo spy
+def max_drawdown(equity):
+    massimo = equity.cummax()   #prendo il valore massimo di  equity con cummax
+    dd = (equity/massimo)-1
+    return dd.min()
 
-
+print("max dd strat: ", max_drawdown(equity_s))
+print("max dd SPY: ", max_drawdown(equity_b))
 
