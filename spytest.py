@@ -37,6 +37,17 @@ def max_drawdown(equity):
     dd = (equity/massimo)-1
     return dd.min()
 
-print("max dd strat: ", max_drawdown(equity_s))
-print("max dd SPY: ", max_drawdown(equity_b))
+# non include tasse e commissioni quindi facciamo la stima più precisa con il CAGR (rendimento annuo costante che
+# ti porterebbe allo stesso capitale finale). (1+CAGR)^n di anni = capitale finale.
+# dire che rende tot in tot anni non ha senso se non relazionato con nulla .
+
+def cagr(equity):
+    anni = len(equity)/252
+    cagr = equity.iloc[-1]**(1/anni) - 1
+    return cagr
+
+print(cagr(equity_s)/max_drawdown(equity_s))
+print(cagr(equity_b)/max_drawdown(equity_b))
+
+
 
