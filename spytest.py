@@ -46,8 +46,16 @@ def cagr(equity):
     cagr = equity.iloc[-1]**(1/anni) - 1
     return cagr
 
-print(cagr(equity_s)/max_drawdown(equity_s))
-print(cagr(equity_b)/max_drawdown(equity_b))
+# print(cagr(equity_s)/max_drawdown(equity_s))
+# print(cagr(equity_b)/max_drawdown(equity_b))
 
+# calcolo il numero totale di transazioni per capire quanto perdo dalle commissioni
+cambi = posiz.diff().abs()
+operazioni = cambi.loc[inizio:].sum()
 
+rs_netto = rs - (cambi.shift(1) * 0.001)
+equity_s_netto = (1+rs_netto).cumprod()
+print(equity_s_netto.iloc[-1])
+print(equity_s.iloc[-1])
+print(cambi.loc[inizio:].sum())
 
