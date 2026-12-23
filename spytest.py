@@ -1,71 +1,36 @@
 import pandas as pd
 import yfinance as yf
 
-# scarico dati da yfinanace
+# scarico i dati da yfinance con date fisse
 df = yf.download("SPY", start="2000-12-20", end="2026-12-22")
 prezzi = df["Close"].squeeze()
 
-# calcola in percentuale i rendimenti dei prezzi
+# rendimenti giornalieri
 rendimenti = prezzi.pct_change()
 
-# calcola media 50 (veloce) e 200 (lenta)
-media50 =  prezzi.rolling(50).mean()
-media200 = prezzi.rolling(200).mean()
-
-# dice quando la media veloce è maggiore di quella lenta (crescita nel breve)
-posiz = (media50 > media200).astype(int)
-
-# compro alla chiusura quando c'è un 1 nelle posizione e vendo quando c'è il primo 0 successivo, sempre 
-# alla chiusura quindi c'è un piccolo errore di slippage.
-rend_strat = rendimenti * posiz.shift(1)
-
-# poiché media 200 necessità 200 giorni i primi 199 valori saranno NaN, prendo il primo indice disponibile così
-inizio = media200.first_valid_index()
-# correggo al primo indice valido con loc[]
-rs = rend_strat.loc[inizio:]
-rs = rs.iloc[1:]
-rb = rendimenti.loc[inizio:]
-rb = rb.iloc[1:]
-
-# è il rendimento totale  s  per strategia (vendi e compra quando le medie si incrociano) e b per compri e tieni
-equity_s = (1+rs).cumprod()
-equity_b = (1+rb).cumprod()
-
-# calcolo il maggiore drawdown mai subito dallo spy
 def max_drawdown(equity):
-    """Peggiore caduta in percentuale da un massimo precedente"""
-    massimo = equity.cummax()   #prendo il valore massimo di  equity con cummax
-    dd = (equity/massimo)-1
+    """Peggior caduta percentuale da un massimo precedente."""
+    massimo = equity.cummax()
+    dd = equity / massimo - 1
     return dd.min()
 
-# non include tasse e commissioni quindi facciamo la stima più precisa con il CAGR (rendimento annuo costante che
-# ti porterebbe allo stesso capitale finale). (1+CAGR)^n di anni = capitale finale.
-# dire che rende tot in tot anni non ha senso se non relazionato con nulla .
-
 def cagr(equity):
-    """Rendimento annuo composto, su circa 252 giorni di borsa"""
-    anni = len(equity)/252
-    cagr = equity.iloc[-1]**(1/anni) - 1
-    return cagr
+    """Rendimento annuo composto, con circa 252 giorni di borsa all'anno."""
+    anni = len(equity) / 252
+    return equity.iloc[-1] ** (1 / anni) - 1
 
-# print(cagr(equity_s)/max_drawdown(equity_s))
-# print(cagr(equity_b)/max_drawdown(equity_b))
-
-# calcolo il numero totale di transazioni per capire quanto perdo dalle commissioni
-cambi = posiz.diff().abs()
-operazioni = cambi.loc[inizio:].sum()
-#applico la commissione per ogni operazione (shiftando sempre di 1 per correttezza)
-rs_netto = rs - (cambi.shift(1) * 0.001)
-equity_s_netto = (1+rs_netto).cumprod()
-# test: il netto deve essere = lordo * (1-commissione)^n_operazioni
 
 def backtest(veloce, lenta):
     media_vel = prezzi.rolling(veloce).mean()
     media_lent = prezzi.rolling(lenta).mean()
 
+    # 1 dentro 0 fuori
     posizioni = (media_vel > media_lent).astype(int)
+
+    #il rendimento si applica alla chiusura dopo
     strategia = rendimenti *  posizioni.shift(1)
 
+    #si parte con il primo giorno di media lenta, per evitare confronti con NaN
     inizio = media_lent.first_valid_index()
 
     strategia = strategia.loc[inizio:]
